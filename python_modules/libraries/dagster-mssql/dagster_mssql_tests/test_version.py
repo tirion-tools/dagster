@@ -54,3 +54,27 @@ def test_import_does_not_warn_about_versions():
     with warnings.catch_warnings():
         warnings.simplefilter("error", UserWarning)
         importlib.reload(dagster_mssql)
+
+
+@released_dagster_only
+def test_registry_is_registered_under_the_real_version():
+    """The registry should hold the truth, not a value chosen to silence a check."""
+    from dagster_shared.libraries import DagsterLibraryRegistry
+
+    assert DagsterLibraryRegistry.get()["dagster-mssql"] == __version__
+
+
+@released_dagster_only
+def test_import_is_quiet_even_when_dagster_is_ahead():
+    """Dagster patch releases move the version the registry expects.
+
+    The package supports a range, so that comparison fires for a mismatch that is not
+    real. It must not reach the user's logs.
+    """
+    import importlib
+
+    import dagster_mssql
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", UserWarning)
+        importlib.reload(dagster_mssql)
