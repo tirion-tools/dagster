@@ -3,32 +3,40 @@ requires = ["hatchling>=1.19.0"]
 build-backend = "hatchling.build"
 
 [project]
-name = "dagster-mssql"
-version = "1!0+dev"
-description = "A Dagster integration for Microsoft SQL Server"
-authors = [{name = "Dagster Labs", email = "hello@dagsterlabs.com"}]
+name = "tirion-dagster-mssql"
+version = "0.29.17"
+description = "Microsoft SQL Server storage for Dagster"
+readme = "README.md"
+authors = [{name = "Tirion Tools"}]
 license = "Apache-2.0"
 requires-python = ">=3.10,<3.14"
+classifiers = [
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "License :: OSI Approved :: Apache Software License",
+    "Operating System :: OS Independent",
+    "Topic :: Database",
+]
 dependencies = [
-    "dagster==1!0+dev",
+    # The upper bound is load-bearing, not caution. This build patches dagster's storage
+    # internals at import (see dagster_mssql/_compat.py) and those internals are private,
+    # so a dagster minor bump can move them. The patcher verifies what it is about to
+    # change and refuses rather than guessing, so an unsupported dagster fails at import
+    # with an actionable message instead of building a subtly wrong schema.
+    "dagster>=1.13.17,<1.14",
     # 5.0 is the first release with wheels for Python 3.10+ across the platforms dagster
     # supports, and the first to build against ODBC Driver 18 by default.
     "pyodbc>=5.0",
 ]
 
 [project.urls]
-Homepage = "https://github.com/dagster-io/dagster/tree/master/python_modules/libraries/dagster-mssql"
+Homepage = "https://github.com/tirion-tools/dagster"
+Source = "https://github.com/tirion-tools/dagster/tree/standalone/python_modules/libraries/dagster-mssql"
 
-[dependency-groups]
-test = [
-    "dagster[test]",
-    "dagster-test",
-    "dagster-pipes",
-    "dagster-shared",
-]
+[tool.hatch.build.targets.wheel]
+packages = ["dagster_mssql"]
 
-[tool.uv.sources]
-dagster = { path = "../../dagster", editable = true }
-dagster-test = { path = "../../dagster-test", editable = true }
-dagster-pipes = { path = "../../dagster-pipes", editable = true }
-dagster-shared = { path = "../dagster-shared", editable = true }
+[tool.hatch.build.targets.sdist]
+include = ["dagster_mssql", "README.md", "LICENSE"]

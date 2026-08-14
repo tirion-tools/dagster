@@ -1,10 +1,31 @@
-# dagster-mssql
+# tirion-dagster-mssql
 
 Microsoft SQL Server storage for Dagster: run storage, event log storage and schedule
 storage, backed by SQL Server 2017+, Azure SQL Database, or Azure SQL Managed Instance.
 
-The docs for `dagster-mssql` can be found
-[here](https://docs.dagster.io/integrations/libraries/mssql/dagster-mssql).
+```sh
+pip install tirion-dagster-mssql
+```
+
+The distribution is `tirion-dagster-mssql`; the module it provides is `dagster_mssql`.
+
+## Relationship to dagster
+
+SQL Server support needs changes inside `dagster` core, which are proposed upstream but
+not in a released `dagster` yet. This build applies the same changes at import time (see
+`dagster_mssql/_compat.py`) so it works against a released `dagster` from PyPI.
+
+That is why the dagster pin has an upper bound. The patched internals are private, so a
+dagster minor bump can move them; `_compat` verifies what it is about to change and
+refuses rather than guessing, so an unsupported dagster fails at import with a message
+naming what moved instead of silently building a wrong schema.
+
+Version numbers follow dagster's own library convention: `0.29.x` pairs with dagster
+`1.13.x`.
+
+When the changes land in a released `dagster`, `_compat` detects them and does nothing.
+At that point `storage: mssql:` in `dagster.yaml` starts working too, with no reinstall,
+because core resolves that shorthand to the `dagster_mssql` module this package provides.
 
 ## Requirements
 
@@ -16,7 +37,31 @@ location.
 
 ## Configuration
 
-In `$DAGSTER_HOME/dagster.yaml`, either give a full URL:
+In `$DAGSTER_HOME/dagster.yaml`, configure each storage explicitly. The shorter
+`storage: mssql:` form shown further down needs the upstream core changes and does not
+work on a released `dagster` yet:
+
+```yaml
+run_storage:
+  module: dagster_mssql.run_storage
+  class: MSSQLRunStorage
+  config:
+    mssql_url: "mssql+pyodbc://user:password@host:1433/dagster?driver=ODBC+Driver+18+for+SQL+Server"
+
+event_log_storage:
+  module: dagster_mssql.event_log
+  class: MSSQLEventLogStorage
+  config:
+    mssql_url: "mssql+pyodbc://user:password@host:1433/dagster?driver=ODBC+Driver+18+for+SQL+Server"
+
+schedule_storage:
+  module: dagster_mssql.schedule_storage
+  class: MSSQLScheduleStorage
+  config:
+    mssql_url: "mssql+pyodbc://user:password@host:1433/dagster?driver=ODBC+Driver+18+for+SQL+Server"
+```
+
+Once the upstream changes ship, the same configuration collapses to:
 
 ```yaml
 storage:

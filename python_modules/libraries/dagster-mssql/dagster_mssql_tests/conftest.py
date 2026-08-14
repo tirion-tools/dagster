@@ -3,7 +3,14 @@ from urllib.parse import urlparse
 
 import pytest
 from dagster._utils import file_relative_path
-from dagster._utils.test.mssql_instance import TestMSSQLInstance
+
+try:
+    from dagster._utils.test.mssql_instance import TestMSSQLInstance
+except ModuleNotFoundError:
+    # A released dagster has no mssql test helper, since that lives in the upstream
+    # branch. The modules that need it skip; `test_standalone.py` brings its own
+    # connection string precisely so it still runs here.
+    TestMSSQLInstance = None
 
 # Which SQL Server the suite runs against, selected by MSSQL_TEST_VERSION. Each entry is
 # the compose service, the port it publishes on the host, and the environment variable
@@ -60,6 +67,9 @@ def conn_string(mssql_version):
     if EXTERNAL_CONN_STRING:
         yield EXTERNAL_CONN_STRING
         return
+
+    if TestMSSQLInstance is None:
+        pytest.skip("dagster._utils.test.mssql_instance is unavailable on a released dagster")
 
     service, host_port, host_env = _SERVICES[mssql_version]
 
